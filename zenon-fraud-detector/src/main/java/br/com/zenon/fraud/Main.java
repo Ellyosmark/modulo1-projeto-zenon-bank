@@ -3,6 +3,7 @@ package br.com.zenon.fraud;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class Main {
     void main() {
@@ -55,5 +56,26 @@ public class Main {
         Map<TransactionType, Long> fraudCountByType = fraudAnalyzer.countFraudsByType();
         IO.println("5. Fraudes por Tipo: ");
         fraudCountByType.forEach((tipo, contador) -> IO.println("- %s: %d".formatted(tipo, contador)));
+
+        IO.println("--------------------------------------------------------------");
+        TransactionRepository transactionRepository;
+        transactionRepository = new TransactionListRepository(transactions);
+        String notFoundOriginName = "C12345";
+        Optional<Transaction> transactionNotFound = transactionRepository.findByOriginName(notFoundOriginName);
+        transactionNotFound.ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada: " + notFoundOriginName));
+
+
+        String existingOriginName = "C1868032458";
+
+        long startTime = System.nanoTime();
+        transactionRepository.findByOriginName(existingOriginName).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada: " + existingOriginName));
+        long endTime = System.nanoTime();
+        IO.println("Tempo de busca - List (ms): " + (endTime - startTime) / 1_000_000.0);
+
+        transactionRepository = new TransactionMapRepository(transactions);
+        startTime = System.nanoTime();
+        transactionRepository.findByOriginName(existingOriginName).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada: " + existingOriginName));
+        endTime = System.nanoTime();
+        IO.println("Tempo de busca - Map (ms): " + (endTime - startTime) / 1_000_000.0);
     }
 }
