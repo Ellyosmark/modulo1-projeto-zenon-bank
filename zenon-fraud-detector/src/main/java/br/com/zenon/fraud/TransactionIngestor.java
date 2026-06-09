@@ -4,18 +4,20 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class TransactionIngestor {
+
+    public static final int MAX_LIMITE = 50000;
+
     public List<Transaction> read(String fileName) {
-        List<Transaction> transactions = new ArrayList<>();
         try {
             List<String> lines = Files.readAllLines(Path.of(fileName));
             return lines.stream()
                     .skip(1)
-                    .limit(1000)
+                    .limit(MAX_LIMITE)
                     .map(this::parseToTransaction)
                     .filter(Optional::isPresent)
                     .map(Optional::get)
@@ -33,13 +35,16 @@ public class TransactionIngestor {
             Transaction transaction = getTransaction(chuncks, step, type);
             return Optional.of(transaction);
         } catch (IllegalArgumentException e) {
-            System.err.println(e.getMessage());
+            System.err.println("Erro ao fazer parse da linha: " + line + " | " + e);
             return Optional.empty();
         }
 
     }
 
-    private static Transaction getTransaction(String[] chuncks, int step, TransactionType type) {
+    private Transaction getTransaction(String[] chuncks, int step, TransactionType type) {
+        if (Objects.isNull(chuncks[2]) || chuncks[2].isEmpty()) {
+            throw new IllegalArgumentException("O valor de amount não pode ser nulo nem vazio");
+        }
         BigDecimal amount = new BigDecimal(chuncks[2]);
         TransactionCustomer origin = new TransactionCustomer(chuncks[3], new BigDecimal(chuncks[4]), new BigDecimal(chuncks[5]));
         TransactionCustomer recipient = new TransactionCustomer(chuncks[6], new BigDecimal(chuncks[7]), new BigDecimal(chuncks[8]));

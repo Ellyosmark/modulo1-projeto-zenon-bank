@@ -2,6 +2,7 @@ package br.com.zenon.fraud;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public class Main {
     void main() {
@@ -29,7 +30,30 @@ public class Main {
 
         IO.println("--------------------------------------------------------------");
         TransactionIngestor transactionIngestor = new TransactionIngestor();
+        List<Transaction> transactionsBadData = transactionIngestor.read("data/paysim_with_bad_data.csv");
+        IO.println(transactionsBadData.size());
+        transactionsBadData.forEach(IO::println);
+
+        IO.println("--------------------------------------------------------------");
         List<Transaction> transactions = transactionIngestor.read("data/PS_20174392719_1491204439457_log.csv");
-        transactions.stream().limit(10).forEach(IO::println);
+        FraudAnalyzer fraudAnalyzer = new FraudAnalyzer(transactions);
+
+        long fraudsCount = fraudAnalyzer.countFruads();
+        IO.println("1. Total de fraudes: %d".formatted(fraudsCount));
+
+        List<BigDecimal> highestFraudAmouts = fraudAnalyzer.findHighestFraudAmouts(3);
+        IO.println("2. Top 3 Fruades de maior valor: ");
+        highestFraudAmouts.forEach(amount -> IO.println("%.2f".formatted(amount)));
+
+        List<String> suspiciosCustomerNames = fraudAnalyzer.findTopSuspiciousClients(5);
+        IO.println("3. Clientes Suspeitos: ");
+        suspiciosCustomerNames.forEach(IO::println);
+
+        BigDecimal totalFraudLoss = fraudAnalyzer.calculatFraudLoss();
+        IO.println("4. Prejuizo Total: " + "%.2f".formatted(totalFraudLoss));
+
+        Map<TransactionType, Long> fraudCountByType = fraudAnalyzer.countFraudsByType();
+        IO.println("5. Fraudes por Tipo: ");
+        fraudCountByType.forEach((tipo, contador) -> IO.println("- %s: %d".formatted(tipo, contador)));
     }
 }

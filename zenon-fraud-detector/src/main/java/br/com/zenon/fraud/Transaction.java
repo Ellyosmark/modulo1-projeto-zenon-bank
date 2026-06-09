@@ -11,5 +11,8 @@ public record Transaction(
         boolean isFraud,
         boolean isFlaggedFraud
 ) {
-
+    public Transaction {
+        if (step <= 0) throw new IllegalArgumentException("O valor de step deve ser maior que 0");
+        if (amount.signum() < 0) throw new IllegalArgumentException("O valor de amount não pode ser meno que 0");
+    }
 }
