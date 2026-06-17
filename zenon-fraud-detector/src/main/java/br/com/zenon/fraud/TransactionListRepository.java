@@ -1,5 +1,7 @@
 package br.com.zenon.fraud;
 
+import jdk.jshell.spi.ExecutionControl;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +16,15 @@ public class TransactionListRepository implements TransactionRepository {
     @Override
     public void save(Transaction transaction) {
         transactions.add(transaction);
+    }
+
+    @Override
+    public void saveAll(List<Transaction> transactions) {
+        try {
+            throw new ExecutionControl.NotImplementedException("Não Implementado");
+        } catch (ExecutionControl.NotImplementedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override

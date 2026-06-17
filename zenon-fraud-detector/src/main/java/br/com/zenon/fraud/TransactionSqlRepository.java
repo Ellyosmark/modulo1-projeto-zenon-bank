@@ -5,9 +5,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
 public class TransactionSqlRepository implements TransactionRepository {
+
+    public static final int JDBC_BATCH_SIZE = 1_000;
 
     @Override
     public void save(Transaction transaction) {
@@ -91,5 +94,61 @@ public class TransactionSqlRepository implements TransactionRepository {
             throw new RuntimeException(e);
         }
 
+    }
+
+    @Override
+    public void saveAll(List<Transaction> transactions) {
+        String sql = """
+            insert into `transaction` (
+                step, type, amount, name_origin, old_balance_origin, new_balance_origin,
+                name_recipient, old_balance_recipient, new_balance_recipient, is_fraud, is_fraud_flagged
+            )
+            values (?,?,?,?,?,?,?,?,?,?,?)
+        """;
+
+        try (Connection conn = ConnectionFactory.getConnection()) {
+            conn.setAutoCommit(false);
+            int count = 0;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                for(Transaction t : transactions) {
+                    ps.setInt(1, t.step());
+                    ps.setString(2, t.type().name());
+                    ps.setBigDecimal(3, t.amount());
+
+                    ps.setString(4, t.origen().name());
+                    ps.setBigDecimal(5, t.origen().oldbalance());
+                    ps.setBigDecimal(6, t.origen().newbalance());
+
+                    ps.setString(7, t.recipient().name());
+                    ps.setBigDecimal(8, t.recipient().oldbalance());
+                    ps.setBigDecimal(9, t.recipient().newbalance());
+
+                    ps.setBoolean(10, t.isFraud());
+                    ps.setBoolean(11, t.isFlaggedFraud());
+
+                    ps.addBatch();
+                    count++;
+
+                    if (count % JDBC_BATCH_SIZE == 0) {
+                        IO.println("Executando batch...");
+                        ps.executeBatch();
+                        conn.commit();
+                    }
+                }
+
+                IO.println("Executando batch Final...");
+                ps.executeBatch();
+                conn.commit();
+            } catch (SQLException e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    throw new RuntimeException("Erro ao executar rollback", ex);
+                }
+                throw new RuntimeException("Erro ao salvar transação", e);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao conectar com o BD...", e);
+        }
     }
 }
